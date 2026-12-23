@@ -19,3 +19,6 @@ app.MapHealthChecks("/health");
 app.MapReverseProxy();
 
 app.Run();
+
+// нужен интеграционным тестам, чтобы запустить Gateway внутри теста
+public partial class Program { }

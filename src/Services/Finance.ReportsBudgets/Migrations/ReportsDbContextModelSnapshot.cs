@@ -87,6 +87,19 @@ namespace Finance.ReportsBudgets.Migrations
 
                     b.ToTable("MonthlyTotals");
                 });
+
+            modelBuilder.Entity("Finance.ReportsBudgets.ProcessedBatch", b =>
+                {
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("BatchId");
+
+                    b.ToTable("ProcessedBatches");
+                });
 #pragma warning restore 612, 618
         }
     }

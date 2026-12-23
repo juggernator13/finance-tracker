@@ -14,9 +14,13 @@ public class TransactionsCategorizedHandler(
 {
     public async Task HandleAsync(TransactionsCategorized message, MessageContext context)
     {
-        var changes = await aggregates.ApplyAsync(message.UserId, message.Items);
+        await using var transaction = await aggregates.BeginAsync();
+        if (!await aggregates.TryStartBatchAsync(message.BatchId))
+        {
+            return;
+        }
 
-        await InvalidateCacheAsync(message);
+        var changes = await aggregates.ApplyAsync(message.UserId, message.Items);
 
         var budgets = await budgetService.ListEntitiesAsync(message.UserId);
         var exceeded = BudgetChecker.FindExceeded(budgets, changes);
@@ -32,6 +36,13 @@ public class TransactionsCategorizedHandler(
                     change.After),
                     context.CorrelationId);
         }
+
+        if (transaction != null)
+        {
+            await transaction.CommitAsync();
+        }
+
+        await InvalidateCacheAsync(message);
     }
 
     private async Task InvalidateCacheAsync(TransactionsCategorized message)

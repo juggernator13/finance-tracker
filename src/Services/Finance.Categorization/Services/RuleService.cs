@@ -17,7 +17,7 @@ public class RuleService(CategorizationDbContext db)
     public async Task<RuleDto> CreateAsync(Guid userId, Guid categoryId, string pattern, bool isRegex, int priority)
     {
         var isVisible = await db.Categories
-            .AnyAsync(c => c.UserId == null || c.UserId == userId);
+            .AnyAsync(c => c.Id == categoryId && (c.UserId == null || c.UserId == userId));
 
         if (!isVisible)
         {

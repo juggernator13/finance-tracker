@@ -5,6 +5,8 @@ using Finance.ReportsBudgets;
 
 using Microsoft.EntityFrameworkCore;
 
+using StackExchange.Redis;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddFinanceSerilog();
@@ -25,7 +27,12 @@ builder.Services.AddScoped<ReportService>();
 
 builder.Services.AddStackExchangeRedisCache(o =>
 {
-    o.Configuration = builder.Configuration["Redis:ConnectionString"];
+    // без Redis отчёт строится из базы, поэтому ждать его долго незачем
+    var redis = ConfigurationOptions.Parse(builder.Configuration["Redis:ConnectionString"]!);
+    redis.AbortOnConnectFail = false;
+    redis.ConnectTimeout = 1000;
+    redis.BacklogPolicy = BacklogPolicy.FailFast;
+    o.ConfigurationOptions = redis;
     o.InstanceName = "finance:";
 });
 

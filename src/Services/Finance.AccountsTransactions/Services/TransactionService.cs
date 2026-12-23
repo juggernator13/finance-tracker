@@ -155,7 +155,11 @@ public class TransactionService(AccountsDbContext db)
     {
         Transaction transaction = await GetOwnAsync(userId, id);
 
-        string description = transaction.Description.Trim();
+        string? description = request.Description?.Trim();
+        if (string.IsNullOrEmpty(description))
+        {
+            throw new ArgumentException("Description is required");
+        }
 
         transaction.Description = description;
         transaction.Date = request.Date;

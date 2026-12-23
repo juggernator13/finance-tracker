@@ -1,11 +1,31 @@
 ﻿using Finance.Contracts;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Finance.ReportsBudgets;
 
 public class AggregateService(ReportsDbContext db)
 {
+    // Без транзакции повтор после ошибки прибавил бы суммы ещё раз. InMemory в unit-тестах транзакции не поддерживает.
+    public async Task<IDbContextTransaction?> BeginAsync()
+    {
+        return db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
+    }
+
+    // false, если этот импорт уже учтён: RabbitMQ может доставить сообщение повторно
+    public async Task<bool> TryStartBatchAsync(Guid batchId)
+    {
+        if (await db.ProcessedBatches.AnyAsync(p => p.BatchId == batchId))
+        {
+            return false;
+        }
+
+        db.ProcessedBatches.Add(new ProcessedBatch { BatchId = batchId, ProcessedAt = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<List<AggregateChange>> ApplyAsync(Guid userId, IEnumerable<CategorizedItem> items)
     {
         var changes = new List<AggregateChange>();

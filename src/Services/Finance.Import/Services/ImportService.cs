@@ -14,7 +14,17 @@ public class ImportService(ImportDbContext db, StatementParserFactory factory, I
             throw new ArgumentException("File is empty");
         }
 
-        if (!await accounts.IsOwnerAsync(userId, accountId))
+        bool isOwner;
+        try
+        {
+            isOwner = await accounts.IsOwnerAsync(userId, accountId);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return await SaveFailedAsync(userId, accountId, format, ex.Message);
+        }
+
+        if (!isOwner)
         {
             throw new KeyNotFoundException("Account not found");
         }
@@ -49,7 +59,7 @@ public class ImportService(ImportDbContext db, StatementParserFactory factory, I
         {
             result = await accounts.ImportAsync(batch.Id, userId, accountId, rows);
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             batch.Status = ImportStatus.Failed;
             batch.Error = ex.Message;
@@ -81,6 +91,24 @@ public class ImportService(ImportDbContext db, StatementParserFactory factory, I
             await db.SaveChangesAsync();
         }
 
+        return ToDto(batch);
+    }
+
+    // Accounts не ответил ещё до разбора файла: импорт всё равно должен быть виден в истории
+    private async Task<ImportBatchDto> SaveFailedAsync(Guid userId, Guid accountId, string? format, string error)
+    {
+        var batch = new ImportBatch
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            AccountId = accountId,
+            Format = format ?? "",
+            Status = ImportStatus.Failed,
+            Error = error,
+            CreatedAt = DateTime.UtcNow
+        };
+        db.ImportBatches.Add(batch);
+        await db.SaveChangesAsync();
         return ToDto(batch);
     }
 
