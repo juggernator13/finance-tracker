@@ -37,6 +37,9 @@ using (var scope = app.Services.CreateScope())
     db.Database.Migrate();
 }
 
+app.UseCorrelationId();
+app.UseErrorHandling();
+
 app.UseFinanceSwagger();
 
 app.MapControllers();

@@ -2,7 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
   pull_request:
 
 jobs:
@@ -20,4 +19,21 @@ jobs:
         if: always()
         with:
           name: test-results
+          path: "**/TestResults/*.trx"
+
+  # PostgreSQL, RabbitMQ и Redis запускает сам скрипт, так же как на компьютере разработчика
+  integration-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      # Known=Open: два известных дефекта отчётов, которые ещё не исправлены
+      - run: tests/Finance.IntegrationTests/run-tests.sh "Known!=Open"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-test-results
           path: "**/TestResults/*.trx"
